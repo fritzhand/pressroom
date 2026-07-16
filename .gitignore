@@ -1,0 +1,16 @@
+# Dependencies (playwright only, optional — installed for PNG/PDF export)
+node_modules/
+
+# Generated outputs — always rebuilt from source, never edited
+*-standalone.html
+png/
+*.pdf
+
+# Real deployment and org config — the committed *.example files stand in
+app/firebase-config.js
+.firebaserc
+service-account*.json
+pressroom.config.json
+
+# OS noise
+.DS_Store

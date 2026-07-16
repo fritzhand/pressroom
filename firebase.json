@@ -1,0 +1,74 @@
+{
+  // Pressroom hosting config — TEAM mode.
+  //
+  // "public" is the repo root so that /app (the SPA) and /collateral (the
+  // poster boards + brand tokens the SPA also reads) deploy from their real
+  // paths, exactly as the local server serves them. Everything private is
+  // then excluded explicitly:
+  //
+  //   logs/            raw member logs — may contain visibility: internal
+  //                    material; NEVER deploy.
+  //   compilations/    assembled inputs and unapproved drafts — NEVER deploy.
+  //   knowledge-base/  internal verified facts — not a publishing surface.
+  //   cli/             local-mode server + scripts; useless and confusing
+  //                    on a static host.
+  //   node_modules,    tooling noise. Dotfiles (".*") cover .git,
+  //   package*.json    .gitignore, .firebaserc.
+  //   service-account*.json / *.json
+  //                    a Firestore service-account key anywhere in the tree
+  //                    would grant full database access if served — NEVER
+  //                    deploy; the root *.json catch-all also covers strays
+  //                    (keep keys OUTSIDE the repo regardless).
+  //   collateral/brand/fonts/
+  //                    font binaries are often licensed and must never be
+  //                    published; the hosted boards fall back to the
+  //                    tokens.css system stacks (@font-face refs 404
+  //                    harmlessly).
+  //
+  // prompts/ IS deployed on purpose: the SPA fetches /prompts/ingest.md and
+  // /prompts/compile-period.md at runtime for the AI features. They contain
+  // generic editorial instructions, nothing private.
+  //
+  // docs/ IS deployed: the collateral boards link to the component
+  // vocabulary, and it is generic documentation.
+  //
+  // app/firebase-config.js is gitignored but is NOT in the ignore list —
+  // a Firebase web config is client-visible by design and the hosted app
+  // needs it. Real secrets (AI keys) never touch this repo or Firestore.
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "**/.*",
+      "**/node_modules/**",
+      "package.json",
+      "package-lock.json",
+      "pressroom.config.json",
+      "pressroom.config.example.json",
+      "*.json",
+      "**/service-account*.json",
+      "logs/**",
+      "compilations/**",
+      "knowledge-base/**",
+      "cli/**",
+      "*.md",
+      "LICENSE",
+      "collateral/brand/fonts/**",
+      "collateral/**/png/**",
+      "collateral/**/*-standalone.html",
+      "collateral/**/*.pdf"
+    ],
+    "rewrites": [
+      {
+        "source": "/",
+        "destination": "/app/index.html"
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

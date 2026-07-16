@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Pressroom — single-org Firestore model.
+//
+// Roles live in members/{uid}.role: "member" | "admin".
+// Bootstrap: the FIRST admin document is created by hand in the Firebase
+// console (members/<your-auth-uid> with { role: "admin", name, email });
+// after that, admins manage members from the app's Settings view.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── helpers ──────────────────────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+    // A member is any signed-in user with a members/{uid} document.
+    function isMember() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+    // An admin is a member whose document says role == "admin".
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // ── settings/org ─────────────────────────────────────────────────────
+    // Mirrors pressroom.config.json (org + cadence + sections).
+    // Every member needs it to render the log form; only admins change it.
+    match /settings/{doc} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // ── members/{uid} ────────────────────────────────────────────────────
+    // The roster. Listing requires membership (outsiders cannot enumerate
+    // the org), but any signed-in user may GET their own doc — the app reads
+    // members/{self} at sign-in to decide between the pending screen (no doc
+    // yet) and the real UI, which must work before the doc exists.
+    // Writing is admin-only — members cannot promote themselves.
+    // The first admin doc must be created in the console (see header note).
+    match /members/{uid} {
+      allow get: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow list: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // ── logs/{id} ────────────────────────────────────────────────────────
+    // A log belongs to the auth user who files it: create requires
+    // membership AND that the stored uid is the caller's own uid, so nobody
+    // can file a log as somebody else.
+    //
+    // Reads: public logs are visible to all members; visibility: "internal"
+    // logs are visible only to their author and to admins. Queries must
+    // filter accordingly (visibility == "public", or uid == self) — the app
+    // does this; admins may query everything.
+    //
+    // Update/delete: the author may fix their own log (but may never change
+    // its uid — ownership is not transferable, so authorship cannot be
+    // spoofed); admins may moderate.
+    match /logs/{id} {
+      allow create: if isMember()
+        && request.resource.data.uid == request.auth.uid;
+      allow read: if isMember()
+        && (resource.data.visibility != 'internal'
+            || resource.data.uid == request.auth.uid
+            || isAdmin());
+      allow update: if isMember()
+        && ((resource.data.uid == request.auth.uid
+             && request.resource.data.uid == resource.data.uid)
+            || isAdmin());
+      allow delete: if isMember()
+        && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ── compilations/{month} ─────────────────────────────────────────────
+    // Assembled inputs, AI drafts, and approval state. Members may read
+    // (the feed links to approved outputs); only admins assemble, draft,
+    // save outputs, or approve.
+    match /compilations/{month} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // Everything else: closed by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

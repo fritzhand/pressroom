@@ -1,0 +1,22 @@
+{
+  "name": "pressroom",
+  "version": "0.1.0",
+  "description": "Organization content pipeline: short periodic member logs compiled into newsletter, social, and brief drafts, plus branded HTML posters in four social formats. Zero dependencies; playwright is optional and only for PNG/PDF export (see README).",
+  "license": "MIT",
+  "author": "Jeremy Fritzhand",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "serve": "node cli/serve.mjs",
+    "compile": "node cli/compile.mjs",
+    "extract": "node collateral/extract.mjs",
+    "sync": "node cli/sync.mjs",
+    "build": "node collateral/build.mjs",
+    "export": "node collateral/export.mjs"
+  },
+  "optionalDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

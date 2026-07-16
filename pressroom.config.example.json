@@ -1,0 +1,17 @@
+{
+  "org": {
+    "name": "Orbital Collective",
+    "tagline": "A community lab for people who build things together",
+    "website": "https://orbital-collective.example.org"
+  },
+  "cadence": "weekly",
+  "sections": [
+    { "key": "highlights", "title": "Highlights", "hint": "What happened that is worth telling" },
+    { "key": "progress", "title": "Progress", "hint": "Work that moved forward, shipped, or got decided" },
+    { "key": "people", "title": "People and meetings", "hint": "Visitors, collaborations, talks, welcomes" },
+    { "key": "learned", "title": "Learned", "hint": "The thing that changed your thinking" },
+    { "key": "upcoming", "title": "Coming up", "hint": "What is next on the calendar" },
+    { "key": "publicLine", "title": "One line for the public", "hint": "A single sentence an outsider would enjoy" }
+  ],
+  "port": 8123
+}

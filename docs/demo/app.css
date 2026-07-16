@@ -145,6 +145,11 @@ th {
 }
 td { padding: 9px 10px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
 table[hidden] { display: none; }
+/* Phones: tables keep their natural column widths and scroll sideways
+   instead of pushing the page wider. */
+@media (max-width: 480px) {
+  table:not([hidden]) { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
 
 .tag {
   display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;

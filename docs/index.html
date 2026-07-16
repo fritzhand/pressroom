@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0E6B63" />
 <title>pressroom — member logs to newsletter, social, and branded posters</title>
 <meta name="description" content="An open-source content pipeline: short periodic member logs compiled into a newsletter, a social post, and branded HTML posters in four formats. Zero dependencies, two operating modes, one approver." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E6B63'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='bold' fill='%23F5F3ED' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" />
@@ -18,57 +19,105 @@
        #1B1A17 --dark-bg               #F5F3ED --dark-text
        rgba(245,243,237,.66) --dark-muted   rgba(245,243,237,.18) --dark-border */
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   body {
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     color: #1C1B18;
     background: #FFFFFF;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
   }
-  h1, h2, h3 { font-family: Charter, 'Iowan Old Style', Georgia, Cambria, 'Times New Roman', serif; line-height: 1.15; }
+  h1, h2, h3 { font-family: Charter, 'Iowan Old Style', Georgia, Cambria, 'Times New Roman', serif; line-height: 1.15; text-wrap: balance; }
   a { color: #0E6B63; }
   code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  img { max-width: 100%; height: auto; display: block; }
+  :focus-visible { outline: 2px solid #0E6B63; outline-offset: 2px; }
   .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
   .kicker {
     font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
     color: #0E6B63;
   }
+  section[id] { scroll-margin-top: 76px; }
 
   /* ── header ── */
   header.site {
+    position: sticky; top: 0; z-index: 50;
     border-bottom: 1px solid rgba(28,27,24,0.12);
-    background: #FFFFFF;
+    background: rgba(255,255,255,0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
-  header.site .wrap { display: flex; align-items: baseline; gap: 22px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap; }
-  .wordmark { font-family: Charter, 'Iowan Old Style', Georgia, serif; font-weight: 700; font-size: 20px; color: #1C1B18; text-decoration: none; }
+  /* Four flat accent segments (the poster accent set) — solid blocks, no gradient. */
+  .accent-strip { display: grid; grid-template-columns: repeat(4, 1fr); height: 3px; }
+  .accent-strip i:nth-child(1) { background: #0E6B63; }
+  .accent-strip i:nth-child(2) { background: #B4562B; }
+  .accent-strip i:nth-child(3) { background: #44518F; }
+  .accent-strip i:nth-child(4) { background: #7D4E76; }
+  header.site .wrap {
+    display: flex; align-items: center; gap: 12px 20px;
+    padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap;
+  }
+  .wordmark {
+    display: inline-flex; align-items: center;
+    font-family: Charter, 'Iowan Old Style', Georgia, serif; font-weight: 700;
+    font-size: 21px; color: #1C1B18; text-decoration: none; line-height: 1;
+  }
+  .wordmark svg { display: block; flex: none; margin-right: 10px; }
   .wordmark span { color: #0E6B63; }
-  header.site nav { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
-  header.site nav a { font-size: 14px; color: rgba(28,27,24,0.72); text-decoration: none; }
-  header.site nav a:hover { color: #0E6B63; }
+  header.site nav {
+    display: flex; align-items: center; gap: 2px; margin-left: auto;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  header.site nav::-webkit-scrollbar { display: none; }
+  header.site nav a {
+    font-size: 14px; font-weight: 500; color: rgba(28,27,24,0.72); text-decoration: none;
+    padding: 8px 11px; border-radius: 6px; white-space: nowrap;
+    transition: color .15s, background-color .15s, border-color .15s;
+  }
+  header.site nav a:hover { color: #0E6B63; background: #E3EFEC; }
+  header.site nav a.gh {
+    margin-left: 8px; padding: 7px 14px; font-weight: 600; color: #1C1B18;
+    border: 1px solid rgba(28,27,24,0.24);
+  }
+  header.site nav a.gh:hover { color: #0E6B63; border-color: #0E6B63; background: #FFFFFF; }
 
   /* ── hero ── */
-  .hero { padding: 76px 0 64px; background: #F7F5F0; border-bottom: 1px solid rgba(28,27,24,0.12); }
+  .hero { padding: 76px 0 56px; background: #F7F5F0; border-bottom: 1px solid rgba(28,27,24,0.12); }
   .hero h1 { font-size: clamp(34px, 5.4vw, 56px); font-weight: 700; max-width: 21ch; margin: 14px 0 20px; }
   .hero h1 em { font-style: normal; color: #0E6B63; }
-  .hero .lede { font-size: 18px; color: rgba(28,27,24,0.72); max-width: 62ch; margin-bottom: 32px; }
+  .hero .lede { font-size: clamp(16px, 2.4vw, 18px); color: rgba(28,27,24,0.72); max-width: 62ch; margin-bottom: 32px; text-wrap: pretty; }
   .cta-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .btn {
     display: inline-block; text-decoration: none; font-size: 15px; font-weight: 600;
     padding: 12px 22px; border-radius: 6px; border: 1px solid rgba(28,27,24,0.24);
-    color: #1C1B18; background: #FFFFFF;
+    color: #1C1B18; background: #FFFFFF; text-align: center;
+    transition: color .15s, background-color .15s, border-color .15s;
   }
   .btn:hover { border-color: #0E6B63; color: #0E6B63; }
   .btn.primary { background: #0E6B63; border-color: #0E6B63; color: #F5F3ED; }
   .btn.primary:hover { background: #0B5750; color: #F5F3ED; }
   .hero .fineprint { margin-top: 18px; font-size: 13px; color: rgba(28,27,24,0.46); max-width: 62ch; }
+  /* Facts strip — every figure here is stated and sourced elsewhere on this page. */
+  .facts {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    margin-top: 44px; border-top: 1px solid rgba(28,27,24,0.24); padding-top: 22px;
+    gap: 16px;
+  }
+  .facts div { border-left: 3px solid rgba(28,27,24,0.12); padding-left: 14px; }
+  .facts b {
+    display: block; font-family: Charter, 'Iowan Old Style', Georgia, serif;
+    font-size: 32px; font-weight: 700; line-height: 1.1; color: #0E6B63;
+  }
+  .facts span { font-size: 13px; color: rgba(28,27,24,0.72); }
 
   section { padding: 64px 0; }
   section h2 { font-size: clamp(26px, 3.4vw, 34px); margin: 10px 0 14px; }
-  section > .wrap > p.section-lede { color: rgba(28,27,24,0.72); max-width: 68ch; margin-bottom: 36px; }
+  section > .wrap > p.section-lede { color: rgba(28,27,24,0.72); max-width: 68ch; margin-bottom: 36px; text-wrap: pretty; }
 
   /* ── pipeline diagram ── */
-  .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; counter-reset: step; }
+  /* Six steps in a fixed 3 / 2 / 1 column rhythm — never a straggler row. */
+  .pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
   .step {
     background: #F7F5F0; border: 1px solid rgba(28,27,24,0.12); border-radius: 12px;
     padding: 16px 16px 18px; position: relative;
@@ -85,29 +134,38 @@
   .step[data-a="2"] { border-top: 3px solid #B4562B; }
   .step[data-a="3"] { border-top: 3px solid #44518F; }
   .step[data-a="4"] { border-top: 3px solid #7D4E76; }
+  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 36px; }
+  .shots img { width: 100%; border: 1px solid rgba(28,27,24,0.12); border-radius: 12px; }
 
   /* ── try-it (dark register) ── */
   .try { background: #1B1A17; color: #F5F3ED; border-top: 1px solid rgba(28,27,24,0.12); }
   .try .kicker { color: #5BB8AB; /* --color-primary-tint */ }
   .try h2 { color: #F5F3ED; }
   .try p.section-lede { color: rgba(245,243,237,0.66); }
-  .try-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .try-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .try-card {
     display: block; text-decoration: none; border: 1px solid rgba(245,243,237,0.18);
     border-radius: 12px; padding: 22px 22px 24px; color: #F5F3ED; background: transparent;
+    transition: border-color .15s;
   }
   .try-card:hover { border-color: #5BB8AB; }
+  /* Uniform crop so the three cards align regardless of source image shape. */
+  .try-card img {
+    width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center top;
+    border: 1px solid rgba(245,243,237,0.18); border-radius: 8px; margin-bottom: 14px;
+  }
   .try-card b { font-family: Charter, 'Iowan Old Style', Georgia, serif; font-size: 19px; display: block; margin-bottom: 8px; }
   .try-card p { font-size: 14px; color: rgba(245,243,237,0.66); }
   .try-card .go { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5BB8AB; }
 
   /* ── features ── */
   .features { background: #FFFFFF; }
-  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .feature {
     border: 1px solid rgba(28,27,24,0.12); border-radius: 12px; padding: 22px;
-    background: #FFFFFF;
+    background: #FFFFFF; transition: border-color .15s;
   }
+  .feature:hover { border-color: rgba(28,27,24,0.24); }
   .feature h3 { font-size: 18px; margin-bottom: 8px; }
   .feature p { font-size: 14.5px; color: rgba(28,27,24,0.72); }
   .feature code { font-size: 12.5px; background: #F7F5F0; border: 1px solid rgba(28,27,24,0.12); border-radius: 4px; padding: 1px 5px; }
@@ -138,19 +196,64 @@
   footer.site { background: #1B1A17; color: rgba(245,243,237,0.66); padding: 40px 0 48px; font-size: 14px; }
   footer.site a { color: #5BB8AB; }
   footer.site .wrap { display: grid; gap: 8px; }
+
+  /* ── responsive ── */
+  @media (max-width: 1000px) {
+    .feature-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .hero { padding: 56px 0 48px; }
+    .pipeline { grid-template-columns: repeat(2, 1fr); }
+    .try-grid { grid-template-columns: 1fr; max-width: 520px; }
+  }
+  @media (max-width: 700px) {
+    section { padding: 48px 0; }
+    section[id] { scroll-margin-top: 108px; }
+    header.site .wrap { padding-top: 10px; padding-bottom: 8px; }
+    header.site nav { margin-left: 0; flex-basis: 100%; }
+    header.site nav a { padding: 6px 9px; font-size: 13.5px; }
+    header.site nav a:first-child { margin-left: -9px; }
+    header.site nav a.gh { padding: 5px 12px; }
+    .hero { padding: 44px 0 40px; }
+    .shots { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 18px; }
+    header.site nav a { padding: 6px 7px; font-size: 13px; }
+    header.site nav a:first-child { margin-left: -7px; }
+    header.site nav a.gh { padding: 5px 10px; margin-left: 4px; }
+    .pipeline, .feature-grid { grid-template-columns: 1fr; }
+    .cta-row { flex-direction: column; align-items: stretch; }
+    .btn { width: 100%; }
+    .facts { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; margin-top: 36px; }
+    .facts b { font-size: 28px; }
+    .quickstart pre { padding: 16px 16px; font-size: 12.5px; }
+    .limits li { padding: 12px 14px; }
+  }
+  @media (max-width: 400px) {
+    header.site nav a { padding: 6px 6px; }
+    header.site nav a.gh { padding: 5px 8px; margin-left: 2px; }
+  }
 </style>
 </head>
 <body>
 
 <header class="site">
+  <div class="accent-strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="wrap">
-    <a class="wordmark" href="./">press<span>room</span></a>
-    <nav>
+    <a class="wordmark" href="./">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#0E6B63"/>
+        <text x="16" y="22" font-family="Charter, Georgia, serif" font-size="18" font-weight="700" fill="#F5F3ED" text-anchor="middle">P</text>
+      </svg>
+      press<span>room</span>
+    </a>
+    <nav aria-label="Site">
       <a href="./demo/">Live demo</a>
       <a href="./demo/board.html">Poster board</a>
-      <a href="./demo/newsletter.html">Sample newsletter</a>
+      <a href="./demo/newsletter.html">Newsletter</a>
       <!-- Update this repository URL after the first publish of the repo. -->
-      <a href="https://github.com/fritzhand/pressroom">GitHub</a>
+      <a class="gh" href="https://github.com/fritzhand/pressroom">GitHub</a>
     </nav>
   </div>
 </header>
@@ -171,6 +274,13 @@
     <p class="fineprint">The demo runs entirely in your browser on fictional seed data
       (Orbital Collective, a community lab that does not exist) — no server, no account,
       and nothing you do in it is saved.</p>
+    <!-- Each figure below is stated, with context, elsewhere on this page. -->
+    <div class="facts">
+      <div><b>0</b><span>npm dependencies</span></div>
+      <div><b>4</b><span>poster formats</span></div>
+      <div><b>2</b><span>operating modes</span></div>
+      <div><b>1</b><span>named approver</span></div>
+    </div>
   </div>
 </div>
 
@@ -190,12 +300,10 @@
       <div class="step" data-a="2"><b>Approve</b><p>One named approver reads the notes — exclusions, unverified figures, open questions — and signs off. Nothing publishes before that.</p></div>
     </div>
     <!-- Screenshots of the demo app on the fictional Orbital Collective seed data. -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:36px;">
-      <img src="./screenshots/log-form.png" width="2560" height="3204"
-           style="width:100%;height:auto;display:block;border:1px solid rgba(28,27,24,0.12);border-radius:12px;"
+    <div class="shots">
+      <img src="./screenshots/log-form.png" width="2560" height="3204" loading="lazy" decoding="async"
            alt="The log form in the demo app: six section textareas (highlights, progress, people and meetings, learned, coming up, one line for the public), visibility and status selectors, and the bring-your-own-key AI tidy panel below" />
-      <img src="./screenshots/feed.png" width="2560" height="2642"
-           style="width:100%;height:auto;display:block;border:1px solid rgba(28,27,24,0.12);border-radius:12px;"
+      <img src="./screenshots/feed.png" width="2560" height="2642" loading="lazy" decoding="async"
            alt="The feed in the demo app: fictional Orbital Collective member logs grouped by ISO week, each card carrying submitted or draft and public or internal badges" />
     </div>
   </div>
@@ -209,8 +317,7 @@
       run for your own organization, using the fictional Orbital Collective seed content.</p>
     <div class="try-grid">
       <a class="try-card" href="./demo/">
-        <img src="./screenshots/admin-compile.png" width="2560" height="1922"
-             style="width:100%;height:auto;display:block;border:1px solid rgba(245,243,237,0.18);border-radius:8px;margin-bottom:14px;"
+        <img src="./screenshots/admin-compile.png" width="2560" height="1922" loading="lazy" decoding="async"
              alt="The demo app's compile view: the branded June 2026 newsletter previewed in place, above the past-compilations table showing 7 logs included and 1 internal log excluded" />
         <b>The app, in demo mode</b>
         <p>The full log / feed / compile workflow running in-memory in your browser: seeded
@@ -219,8 +326,7 @@
         <span class="go">Open the demo</span>
       </a>
       <a class="try-card" href="./demo/board.html">
-        <img src="./screenshots/poster-board.png" width="1800" height="2540"
-             style="width:100%;height:auto;display:block;border:1px solid rgba(245,243,237,0.18);border-radius:8px;margin-bottom:14px;"
+        <img src="./screenshots/poster-board.png" width="1800" height="2540" loading="lazy" decoding="async"
              alt="The campaign review board: the first starter poster framed on a dark stage, its unconfirmed date and venue marked with amber TBD chips" />
         <b>The starter poster board</b>
         <p>The kitchen-sink campaign wearing the engine's neutral skin: all four poster
@@ -229,12 +335,11 @@
         <span class="go">Open the board</span>
       </a>
       <a class="try-card" href="./demo/newsletter.html">
-        <img src="./screenshots/newsletter.png" width="1840" height="2000"
-             style="width:100%;height:auto;display:block;border:1px solid rgba(245,243,237,0.18);border-radius:8px;margin-bottom:14px;"
+        <img src="./screenshots/newsletter.png" width="1840" height="2000" loading="lazy" decoding="async"
              alt="Top of the sample July 2026 issue: Orbital Collective masthead, issue kicker, opening summary, and highlights list rendered with inline email-safe styles" />
         <b>The sample newsletter</b>
         <p>The fictional July 2026 issue rendered email-safe: brand token values inlined,
-          table-based single column, no external references — the file you would actually
+          table-based single column, no external references — the render you would actually
           paste into a send.</p>
         <span class="go">Open the issue</span>
       </a>

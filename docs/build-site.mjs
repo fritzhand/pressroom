@@ -22,6 +22,10 @@
      docs/demo/newsletter.html   the rendered fictional sample issue
                                  (via newsletter/build.mjs renderSampleNewsletter)
 
+   The three entry pages (index, board, newsletter) also get a slim
+   self-contained site banner injected after <body>, so every demo
+   artifact links back to the landing page and across its siblings.
+
    Never edit files under docs/demo/ — edit the sources, re-run this script,
    and commit the result. The script fails loudly if a rewrite target
    disappears, so app refactors cannot silently ship a broken demo.        */
@@ -107,6 +111,90 @@ window.PRESSROOM_RENDER_URL = new URL('./render.mjs', document.baseURI).href;
 window.PRESSROOM_TOKENS_URL = new URL('./brand/tokens.css', document.baseURI).href;
 </script>`;
 
+/* Every generated demo page gets a slim banner linking back to the landing
+   page and across the three artifacts. Self-contained (scoped .pr-sitebar
+   classes, its own <style>) because it lands on pages that ship their own
+   CSS: the app, the standalone board, the email-safe newsletter render.
+   Static, not sticky, so it never overlaps app chrome or the board stage.
+   Palette matches docs/index.html (hardcoded from the neutral skin). */
+function sitebar(current) {
+  const links = [
+    ['home', '../', 'Home'],
+    ['app', './index.html', 'Demo app'],
+    ['board', './board.html', 'Poster board'],
+    ['newsletter', './newsletter.html', 'Newsletter'],
+  ];
+  const nav = links
+    .map(([key, href, label]) =>
+      `<a href="${href}"${key === current ? ' aria-current="page"' : ''}>${label}</a>`)
+    .join('\n      ');
+  return `<!-- Demo site banner: site chrome, NOT part of the artifact below.
+     Strip the .pr-sitebar block if you copy this file's source. ${NOTE} -->
+<div class="pr-sitebar">
+  <style>
+    .pr-sitebar { background: #FFFFFF; border-bottom: 1px solid rgba(28,27,24,0.12); line-height: 1.4; }
+    .pr-sitebar * { margin: 0; padding: 0; box-sizing: border-box; }
+    .pr-sitebar .pr-accent { display: grid; grid-template-columns: repeat(4, 1fr); height: 3px; }
+    .pr-sitebar .pr-accent i:nth-child(1) { background: #0E6B63; }
+    .pr-sitebar .pr-accent i:nth-child(2) { background: #B4562B; }
+    .pr-sitebar .pr-accent i:nth-child(3) { background: #44518F; }
+    .pr-sitebar .pr-accent i:nth-child(4) { background: #7D4E76; }
+    .pr-sitebar .pr-row {
+      max-width: 1060px; margin: 0 auto; padding: 8px 18px;
+      display: flex; align-items: center; gap: 2px;
+      overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .pr-sitebar .pr-row::-webkit-scrollbar { display: none; }
+    .pr-sitebar a { text-decoration: none; white-space: nowrap; }
+    .pr-sitebar .pr-home {
+      display: inline-flex; align-items: center; margin-right: auto; padding-right: 16px;
+      font-family: Charter, 'Iowan Old Style', Georgia, serif; font-weight: 700;
+      font-size: 17px; color: #1C1B18; line-height: 1;
+    }
+    .pr-sitebar .pr-home svg { display: block; flex: none; margin-right: 8px; }
+    .pr-sitebar .pr-home span { color: #0E6B63; }
+    /* flex-wrap/margin stated explicitly: host pages (the app) style bare
+       nav elements and those declarations would otherwise leak in here. */
+    .pr-sitebar .pr-nav { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; margin: 0; }
+    .pr-sitebar .pr-nav a {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 13.5px; font-weight: 500; color: rgba(28,27,24,0.72);
+      padding: 6px 9px; border-radius: 6px;
+    }
+    .pr-sitebar .pr-nav a:hover { color: #0E6B63; background: #E3EFEC; }
+    .pr-sitebar .pr-nav a[aria-current="page"] { color: #0E6B63; font-weight: 600; }
+    /* Phones: wordmark on its own line, links on a second scrollable row. */
+    @media (max-width: 700px) {
+      .pr-sitebar .pr-row { flex-wrap: wrap; padding-top: 7px; padding-bottom: 5px; overflow-x: visible; }
+      .pr-sitebar .pr-nav {
+        flex-basis: 100%; margin-left: -9px;
+        overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      .pr-sitebar .pr-nav::-webkit-scrollbar { display: none; }
+      .pr-sitebar .pr-nav a { font-size: 13px; padding: 5px 9px; }
+    }
+  </style>
+  <div class="pr-accent" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="pr-row">
+    <a class="pr-home" href="../">
+      <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0E6B63"/><text x="16" y="22" font-family="Charter, Georgia, serif" font-size="18" font-weight="700" fill="#F5F3ED" text-anchor="middle">P</text></svg>
+      press<span>room</span>
+    </a>
+    <nav class="pr-nav" aria-label="pressroom site">
+      ${nav}
+    </nav>
+  </div>
+</div>`;
+}
+
+/* Inject the banner right after the opening <body> tag; throw if the page
+   has no body tag (same drift-detector posture as mustReplace). */
+function withSitebar(html, current, file) {
+  const m = html.match(/<body[^>]*>/);
+  if (!m) throw new Error(`${file}: no <body> tag found — cannot inject the demo site banner`);
+  return html.replace(m[0], `${m[0]}\n${sitebar(current)}`);
+}
+
 copyFile(path.join(ROOT, 'app', 'index.html'), path.join(DEMO, 'index.html'), (html) => {
   const f = 'app/index.html';
   html = mustReplace(
@@ -118,6 +206,7 @@ copyFile(path.join(ROOT, 'app', 'index.html'), path.join(DEMO, 'index.html'), (h
   html = mustReplace(html, '<link rel="stylesheet" href="/collateral/brand/tokens.css" />', '<link rel="stylesheet" href="./brand/tokens.css" />', f);
   html = mustReplace(html, '<script type="module" src="/app/app.js"></script>', '<script type="module" src="./app.js"></script>', f);
   html = mustReplace(html, 'href="/docs/components.md"', 'href="../components.md"', f); // docs/ IS the Pages root
+  html = withSitebar(html, 'app', f);
   return html;
 });
 
@@ -149,15 +238,21 @@ for (const p of ['ingest.md', 'compile-period.md']) {
 const build = spawnSync(process.execPath, [path.join(ROOT, 'collateral', 'build.mjs'), 'starter'], { stdio: 'inherit' });
 if (build.status !== 0) throw new Error('collateral/build.mjs starter failed');
 const standalone = path.join(ROOT, 'collateral', 'starter', 'starter-standalone.html');
-const boardHtml = fs.readFileSync(standalone, 'utf8')
-  .replace('<!doctype html>', `<!doctype html>\n<!-- ${NOTE} (source: collateral/starter/index.html) -->`);
+const boardHtml = withSitebar(
+  fs.readFileSync(standalone, 'utf8')
+    .replace('<!doctype html>', `<!doctype html>\n<!-- ${NOTE} (source: collateral/starter/index.html) -->`),
+  'board', 'docs/demo/board.html'
+);
 fs.writeFileSync(path.join(DEMO, 'board.html'), boardHtml);
 fs.unlinkSync(standalone); // intermediate build artifact (git-ignored anyway)
 
 // ─── 5. the rendered sample newsletter → newsletter.html ───────────────────
 
-const sampleHtml = (await renderSampleNewsletter(ROOT))
-  .replace('<!doctype html>', `<!doctype html>\n<!-- ${NOTE} (source: newsletter/sample.md) -->`);
+const sampleHtml = withSitebar(
+  (await renderSampleNewsletter(ROOT))
+    .replace('<!doctype html>', `<!doctype html>\n<!-- ${NOTE} (source: newsletter/sample.md) -->`),
+  'newsletter', 'docs/demo/newsletter.html'
+);
 fs.writeFileSync(path.join(DEMO, 'newsletter.html'), sampleHtml);
 
 // ─── 6. Pages hygiene + sanity sweep ────────────────────────────────────────

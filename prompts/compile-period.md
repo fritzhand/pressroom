@@ -25,6 +25,11 @@ periodic logs.
 1. `newsletter.md` — the period's update. Structure: a 2-3 sentence opening
    on the period's strongest thread; 3-5 short sections drawn from what
    actually happened; a closing item on what is coming up. 400-700 words.
+   This file is also the source for the branded email render
+   (`node newsletter/build.mjs <month>`), so stay inside plain markdown:
+   `##` sections, optional `###` sub-heads, paragraphs, lists,
+   bold/emphasis/links, `>` for a pull quote, `---` for a divider — no raw
+   HTML, no tables.
 2. `social.md` — a 150-250 word social post distilled from the newsletter,
    leading with the single most striking "one line for the public" from the
    logs.

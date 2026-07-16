@@ -82,7 +82,7 @@ cp pressroom.config.example.json pressroom.config.json   # set your org name, ca
 node cli/serve.mjs                                       # -> http://localhost:8123
 ```
 
-Open the UI, file a log, compile the month. Git is the collaboration layer: each member clones, runs the server locally, commits their logs, pushes. No hosted backend, no accounts.
+Open the UI, file a log, compile the month — then build the branded, email-safe newsletter from the Compile tab (preview and download in place), or from the CLI: `node newsletter/build.mjs <month>` (`--sample` renders a complete fictional issue with no setup at all). Git is the collaboration layer: each member clones, runs the server locally, commits their logs, pushes. No hosted backend, no accounts.
 
 ### Team mode
 
@@ -123,6 +123,10 @@ pressroom/
 │   ├── backend.js                 # picks the Firebase or local REST adapter at load
 │   ├── backends/                  # local.js (REST) and firebase.js (Auth + Firestore)
 │   └── lib/providers.js           # BYO-key AI drafting: anthropic | openai | gemini | ollama
+├── newsletter/
+│   ├── render.mjs                 # markdown -> email-safe branded HTML; runs in node and the browser
+│   ├── build.mjs                  # compilations/<month>/newsletter.md -> newsletter.html (--sample for a demo issue)
+│   └── sample.md                  # a complete fictional Orbital Collective issue
 ├── logs/                          # member logs — one file per person per period, filed as-is
 ├── compilations/                  # per-month compile inputs + drafted outputs
 ├── knowledge-base/                # verified org facts the compile step may cite
@@ -146,6 +150,8 @@ Generated `*-standalone.html`, `png/`, and `*.pdf` files are git-ignored — the
 **Two operating modes, one app.** LOCAL is a node-stdlib server plus git — no accounts, no cloud, working in a minute. TEAM adds Google sign-in, Firestore, and hosting. `app/backend.js` tries the Firebase config at load and falls back to the local REST adapter, so the same SPA serves both modes without a build step.
 
 **Standalone builds.** `collateral/build.mjs` converts linked CSS to `<style>` blocks, scripts to inline `<script>`, and every font and image to a data URI. The build **fails loudly** if any relative reference survives inlining, so a "standalone" file can never quietly depend on the network. Keep source images sensible (about 1600px, quality about 70).
+
+**Email-safe branded newsletter.** `newsletter/render.mjs` turns the saved `newsletter.md` into a single HTML file that survives real email clients: the brand token *values* are resolved out of `tokens.css` and inlined (email clients do not support CSS custom properties), the layout is a table-based single column at 640px with inline styles only, and there are no external references. `[TBD]` markers render loud amber so a draft cannot quietly pass as final. The renderer is deterministic, dependency-free, and runtime-agnostic — the same module builds the file on disk locally (`node newsletter/build.mjs <month>`, or the Compile tab's preview + download) and renders client-side in team mode.
 
 **Public/internal redaction.** A log filed with `visibility: internal` never enters a compile output — and every exclusion is counted, so the approver can see that redaction happened without seeing what was redacted.
 

@@ -119,6 +119,25 @@ export function createBackend() {
       }
     },
 
+    /* buildNewsletter("2026-07") → { html, path, bytes }. The server runs
+       newsletter/build.mjs (compilations/<month>/newsletter.md + the brand
+       tokens → compilations/<month>/newsletter.html), then we fetch the
+       generated file back so the UI can preview and download it. */
+    async buildNewsletter(month) {
+      let r;
+      try {
+        r = await api('/api/newsletter', 'POST', { month });
+      } catch (e) {
+        if (e.status === 404) {
+          throw new Error('This server has no /api/newsletter endpoint — restart it on the current code, or build from the CLI: node newsletter/build.mjs ' + month);
+        }
+        throw e;
+      }
+      const res = await fetch(`/${r.path}`);
+      if (!res.ok) throw new Error(`built ${r.path} but could not fetch it back (${res.status})`);
+      return { html: await res.text(), path: r.path, bytes: r.bytes };
+    },
+
     /* Local-only extras used by the Collateral view. */
     async listCampaigns() {
       return (await api('/api/campaigns')) || [];

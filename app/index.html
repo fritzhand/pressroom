@@ -162,6 +162,21 @@
         </div>
       </form>
       <div class="out" id="outputsOut"></div>
+
+      <div class="panel" id="newsletterPanel">
+        <h3>Branded newsletter</h3>
+        <p class="note">Renders the saved newsletter draft into one email-safe HTML file wearing
+          the brand tokens: table layout, inline styles, no external references. Local mode reads
+          <code>compilations/&lt;month&gt;/newsletter.md</code> from disk and writes
+          <code>newsletter.html</code> beside it; team mode renders in this browser from the
+          saved compilation. Save outputs first.</p>
+        <div class="actions">
+          <button class="ghost" id="newsletterBtn" type="button">Build branded newsletter</button>
+          <button class="ghost" id="newsletterDownloadBtn" type="button" hidden>Download newsletter.html</button>
+        </div>
+        <div class="out" id="newsletterOut"></div>
+        <iframe id="newsletterPreview" title="Newsletter preview" sandbox="" hidden></iframe>
+      </div>
     </div>
 
     <h3>Past compilations</h3>

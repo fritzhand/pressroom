@@ -23,6 +23,7 @@ org is "Orbital Collective", a fictional community lab.
 node cli/serve.mjs                       # UI + REST API at http://localhost:8123
 node cli/compile.mjs 2026-07             # assemble a month's compile-input.md (same as POST /api/compile)
 node cli/compile.mjs 2026-07 --draft --provider ollama   # + AI-draft the outputs (keys from env vars)
+node newsletter/build.mjs 2026-07        # newsletter.md + brand tokens -> email-safe newsletter.html (--force to rebuild, --sample for the fictional demo issue)
 node collateral/extract.mjs https://your-org.example     # sample a website into collateral/brand/tokens.css
 node cli/sync.mjs pull --project <id>    # TEAM mode: mirror Firestore logs into logs/ files
 node cli/sync.mjs push --project <id> 2026-07   # TEAM mode: push a month's drafted outputs up
@@ -30,7 +31,8 @@ node collateral/build.mjs [campaign]     # standalone HTML (zero deps)
 node collateral/export.mjs <campaign> [--scale 2] [--pdf]   # needs the optional playwright install
 ```
 
-`npm run serve|compile|extract|sync|build|export` alias the same scripts.
+`npm run serve|compile|newsletter|extract|sync|build|export` alias the same
+scripts.
 
 ## File ownership — what you edit, what you never touch
 
@@ -40,6 +42,9 @@ node collateral/export.mjs <campaign> [--scale 2] [--pdf]   # needs the optional
 | `knowledge-base/**` | Edit freely with evidence. Flip `[NEEDS VERIFICATION]` → `[SOURCE OF TRUTH]` only when confirmed; bump `last-updated`; keep each fact in exactly ONE file (figure drift across files is the known failure mode). |
 | `compilations/<month>/compile-input.md` | **GENERATED** — regenerate via the UI, `POST /api/compile`, or `cli/compile.mjs`; never edit. |
 | `compilations/<month>/*.md` (outputs) | Draft per `prompts/compile-period.md`. Corrections go to logs/KB first, then re-draft. |
+| `compilations/<month>/newsletter.html` | **GENERATED** — the email-safe branded render of `newsletter.md`. Rebuild via the app, `POST /api/newsletter`, or `node newsletter/build.mjs <month>`; never edit. |
+| `newsletter/render.mjs`, `newsletter/build.mjs` | The newsletter engine. `render.mjs` is runtime-agnostic string building (no DOM, no `node:fs`, no `Date`) — it must keep running unchanged in node AND in the browser adapters. Contract: `docs/data-model.md` section 8. |
+| `newsletter/sample.md` | The fictional Orbital Collective sample issue (`--sample`). Keep it fictional — no real claims, no real URLs. |
 | `collateral/<campaign>/index.html` | The posters. Edit freely from the component vocabulary. |
 | `collateral/brand/tokens.css` | The org skin. Resolve `TODO(spot-check)` with evidence (see `prompts/refine-skin.md`). |
 | `collateral/shared/*` | The engine. Brand-neutral — zero colour/font/radius literals; extend only for a genuinely missing component. |

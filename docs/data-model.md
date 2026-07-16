@@ -111,6 +111,7 @@ One folder per month:
 | `social.md` | A short social post draft distilled from the newsletter. |
 | `brief.md` | 3-5 poster concepts, each mapped to a format and a component recipe. |
 | `notes.md` | Exclusions (counted, not reproduced), unverified figures, open questions, and the approval record. |
+| `newsletter.html` | **GENERATED** — the email-safe branded render of `newsletter.md` (section 8). Rebuild via the app's "Build branded newsletter" action, `POST /api/newsletter`, or `node newsletter/build.mjs <month>`; never edit. |
 
 Drafting rules live in [prompts/compile-period.md](../prompts/compile-period.md).
 Status progression (mirrored by the Firestore doc): `assembled` (input
@@ -124,6 +125,7 @@ exists) → `drafted` (outputs written) → `approved` (sign-off recorded).
 | `GET /api/logs` | — | `[{path, ...frontmatter}]` for every log on disk. |
 | `POST /api/logs` | `{author, role?, period, visibility, status?, sections: {key: text}, overwrite?}` | writes the log file. If the file exists and `overwrite` is not true, returns `{exists: true, path}` and writes nothing — no silent overwrites. |
 | `POST /api/compile` | `{month: "YYYY-MM"}` | assembles `compilations/<month>/compile-input.md` from that month's public logs (weekly periods map in via the Thursday rule); returns the path, included list, and excluded count. |
+| `POST /api/newsletter` | `{month: "YYYY-MM"}` | builds `compilations/<month>/newsletter.html` from the saved `newsletter.md` plus `collateral/brand/tokens.css`, by importing `newsletter/build.mjs` (never duplicating it). Always regenerates — the file is GENERATED output, like `compile-input.md`. Returns `{path, bytes}`. |
 | `GET /api/campaigns` | — | `[{name, posters}]` for each campaign under `collateral/`. |
 | `POST /api/campaigns` | `{name}` | scaffolds `collateral/<name>/` from `collateral/starter/`. |
 
@@ -152,6 +154,7 @@ adapter (`app/backends/local.js`). Both adapters implement:
 | `compile(month)` | assemble the month's compile input. |
 | `saveCompilationOutputs(month, outputs)` | store `{newsletter, social, brief}` drafts. |
 | `approveCompilation(month)` | record sign-off. |
+| `buildNewsletter(month)` | render the month's branded newsletter; returns `{html}` (the local adapter also returns `path` and `bytes`). Local: `POST /api/newsletter`, then fetch the generated file back. Firebase and demo: render client-side by importing `/newsletter/render.mjs` with the compilation doc's `outputs.newsletter` and the deployed `tokens.css` (section 8). |
 
 ## 6. Firestore model (TEAM mode)
 
@@ -179,3 +182,44 @@ the compile step may cite. Conventions: every fact is tagged
 flagged in `notes.md` if used); each file carries a `last-updated` date; and
 each fact lives in exactly **one** file — duplicated figures drift, and
 drifted figures are the known failure mode.
+
+## 8. Newsletter render API — `newsletter/render.mjs`
+
+Runtime-agnostic ESM (string building only — no DOM, no `node:fs`), so the
+same module runs in the local CLI, in the browser adapters, and in the demo
+build. One export:
+
+```js
+export async function render({ markdown, tokensCss, org, month, issueLabel })
+// → the complete newsletter HTML as a string
+```
+
+| Input | Meaning |
+| --- | --- |
+| `markdown` | The `newsletter.md` draft (the markdown subset below). |
+| `tokensCss` | The text of `collateral/brand/tokens.css`. The renderer resolves the token **values** out of it and inlines them — email clients do not support CSS custom properties. |
+| `org` | `{name, tagline, website}`, straight from the config / settings doc. |
+| `month` | `YYYY-MM`; shown on the masthead issue line. |
+| `issueLabel` | Optional display label for the issue; the renderer supplies a default from `month` when absent. |
+
+Output contract — **email-safe** HTML: table-based single-column layout at
+max-width 640px, inline styles only, no flexbox/grid/position, no external
+references, dark-on-light, degrades in Outlook and Gmail. Structure:
+masthead (org name + tagline + issue/month line), sections from the
+markdown, footer (org website, a "compiled from N happenings" line when the
+markdown header comment provides it, and the approval credit if present).
+Deterministic: no `Date` calls — everything comes from the inputs.
+
+The markdown subset (parsed inside `render.mjs`, dependency-free):
+`##` → section header, `###` → sub-header, paragraphs, `ul`/`ol` lists,
+`**strong**`/`*em*`/links, `>` blockquote → pull-quote block, `---` →
+divider, and `[TBD]` stays loud amber so a draft can never quietly pass as
+final.
+
+`newsletter/build.mjs` is the node CLI over this renderer
+(`node newsletter/build.mjs <month> [--force]`, plus `--sample` to render
+`newsletter/sample.md`, the fictional Orbital Collective issue). It also
+exports `buildNewsletterFile(root, month, {force})` — which
+`POST /api/newsletter` imports with `force: true`, so the build logic lives
+in exactly one place — and `renderSampleNewsletter(root)` for the demo
+site build.

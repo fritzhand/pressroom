@@ -11,6 +11,7 @@
   "scripts": {
     "serve": "node cli/serve.mjs",
     "compile": "node cli/compile.mjs",
+    "newsletter": "node newsletter/build.mjs",
     "extract": "node collateral/extract.mjs",
     "sync": "node cli/sync.mjs",
     "build": "node collateral/build.mjs",

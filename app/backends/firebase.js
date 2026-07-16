@@ -266,5 +266,36 @@ export function createBackend(firebaseConfig) {
       }, { merge: true });
       return { approved: true, month, approvedBy: me.name || me.email };
     },
+
+    /* buildNewsletter("2026-07") → { html }. A hosted site has no
+       filesystem, so this renders CLIENT-SIDE: the saved newsletter draft
+       comes off the compilations/{month} doc, the brand comes from the
+       deployed /collateral/brand/tokens.css, and the renderer is the same
+       runtime-agnostic newsletter/render.mjs the CLI uses (deployed by
+       firebase.json on purpose — it is a string-building ESM with no
+       node imports). */
+    async buildNewsletter(month) {
+      if (!/^\d{4}-\d{2}$/.test(String(month || ''))) throw new Error('month must look like 2026-07');
+      const snap = await getDoc(doc(db, 'compilations', month));
+      const markdown = snap.exists() ? String((snap.data().outputs || {}).newsletter || '') : '';
+      if (!markdown.trim()) {
+        throw new Error(`compilations/${month} has no saved newsletter draft yet — draft and save outputs first`);
+      }
+      let tokensCss = '';
+      try {
+        const res = await fetch('/collateral/brand/tokens.css');
+        if (res.ok) tokensCss = await res.text();
+      } catch { /* renderer falls back to its neutral defaults */ }
+      let mod;
+      try {
+        mod = await import('/newsletter/render.mjs');
+      } catch {
+        throw new Error('could not load /newsletter/render.mjs — redeploy hosting from a checkout that includes the newsletter renderer');
+      }
+      if (typeof mod.render !== 'function') throw new Error('/newsletter/render.mjs does not export render()');
+      const settings = await this.getSettings();
+      const html = await mod.render({ markdown, tokensCss, org: settings.org, month });
+      return { html };
+    },
   };
 }

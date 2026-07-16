@@ -9,6 +9,7 @@
            GET  /api/logs       → logs with parsed frontmatter
            POST /api/logs       → save a periodic log (refuses silent overwrite)
            POST /api/compile    → assemble compilations/<YYYY-MM>/compile-input.md
+           POST /api/newsletter → build compilations/<YYYY-MM>/newsletter.html
            GET  /api/campaigns  → list collateral campaigns
            POST /api/campaigns  → scaffold a campaign from collateral/starter
 
@@ -18,8 +19,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { fileURLToPath } from 'node:url';
-import { loadConfig, slug, listLogs, saveLog, assembleCompileInput } from './lib.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadConfig, slug, listLogs, saveLog, assembleCompileInput, isValidMonth } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = loadConfig(ROOT);
@@ -92,6 +93,33 @@ function createCampaign(body) {
   return { created: `collateral/${name}/index.html` };
 }
 
+// ------------------------------------------------------------- newsletter
+
+/* POST /api/newsletter {month} → {path, bytes}.
+   The render/build logic lives in newsletter/build.mjs and is IMPORTED,
+   never duplicated here. The route always regenerates (force: true):
+   newsletter.html is GENERATED output, same contract as compile-input.md —
+   the CLI keeps its --force guard for people typing commands by hand. */
+async function buildNewsletterApi(body) {
+  const month = String(body.month || '').trim();
+  if (!isValidMonth(month)) throw new Error('month must look like 2026-07 (month 01-12)');
+  const buildFile = path.join(ROOT, 'newsletter', 'build.mjs');
+  if (!fs.existsSync(buildFile)) {
+    throw new Error('newsletter/build.mjs not found — this checkout has no newsletter renderer; pull the latest and retry');
+  }
+  const mod = await import(pathToFileURL(buildFile).href);
+  // Two accepted export shapes: buildNewsletterFile(root, month, {force})
+  // (what newsletter/build.mjs ships) and buildNewsletter(month, {force}).
+  let r;
+  if (typeof mod.buildNewsletterFile === 'function') r = await mod.buildNewsletterFile(ROOT, month, { force: true });
+  else if (typeof mod.buildNewsletter === 'function') r = await mod.buildNewsletter(month, { force: true });
+  else throw new Error('newsletter/build.mjs exports neither buildNewsletterFile(root, month, {force}) nor buildNewsletter(month, {force}) — update it to the contract in docs/data-model.md');
+  const rel = (r && r.path) || `compilations/${month}/newsletter.html`;
+  const abs = path.join(ROOT, rel);
+  if (!fs.existsSync(abs)) throw new Error(`newsletter build reported success but ${rel} is missing`);
+  return { path: rel, bytes: Number(r && r.bytes) || fs.statSync(abs).size };
+}
+
 // ---------------------------------------------------------------- server
 
 function handle(req, res) {
@@ -113,9 +141,11 @@ function handle(req, res) {
         req.destroy();
       }
     });
-    req.on('end', () => {
+    req.on('end', async () => {
       if (refused) return;
-      try { send(200, fn(raw ? JSON.parse(raw) : {})); }
+      // Await so handlers may be async (the newsletter build imports its
+      // module lazily); sync handlers pass through unchanged.
+      try { send(200, await fn(raw ? JSON.parse(raw) : {})); }
       catch (e) { send(400, { error: e.message }); }
     });
   };
@@ -124,6 +154,7 @@ function handle(req, res) {
   if (url.pathname === '/api/logs' && req.method === 'GET') return send(200, listLogs(ROOT));
   if (url.pathname === '/api/logs' && req.method === 'POST') return api((b) => saveLog(ROOT, config, b));
   if (url.pathname === '/api/compile' && req.method === 'POST') return api((b) => assembleCompileInput(ROOT, config, b.month));
+  if (url.pathname === '/api/newsletter' && req.method === 'POST') return api(buildNewsletterApi);
   if (url.pathname === '/api/campaigns' && req.method === 'GET') return send(200, listCampaigns());
   if (url.pathname === '/api/campaigns' && req.method === 'POST') return api(createCampaign);
 

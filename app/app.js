@@ -17,6 +17,7 @@ const state = {
   user: null,
   settings: null,
   currentComp: null, // { month, input, ... } for the compile view
+  newsletterHtml: '', // last built branded newsletter (for the download button)
 };
 
 /* ── prompts (fetched once; built-in fallback keeps AI usable if the file
@@ -114,8 +115,11 @@ function applyChrome() {
   $('#orgTagline').textContent = state.settings.org.tagline || '';
   document.title = state.settings.org.name + ' — Pressroom';
   const badge = $('#modeBadge');
-  badge.textContent = state.mode === 'firebase' ? 'team' : 'local';
+  // 'firebase' reads as "team"; any other adapter (local, demo) shows its
+  // own mode string so a demo build is always visibly a demo.
+  badge.textContent = state.mode === 'firebase' ? 'team' : state.mode;
   badge.classList.toggle('mode-firebase', state.mode === 'firebase');
+  badge.classList.toggle('mode-demo', state.mode === 'demo');
   const chip = $('#userChip');
   if (state.user) { chip.hidden = false; chip.textContent = state.user.name || state.user.email; }
   $('#signOutBtn').hidden = !(state.mode === 'firebase' && state.user);
@@ -339,7 +343,19 @@ async function renderStatusBoard(month) {
   }
 }
 
+/* Hide a previously built newsletter preview — it belongs to whatever month
+   was built last, and must never linger under a different month's outputs. */
+function resetNewsletterPreview() {
+  state.newsletterHtml = '';
+  const frame = $('#newsletterPreview');
+  frame.removeAttribute('srcdoc');
+  frame.hidden = true;
+  $('#newsletterDownloadBtn').hidden = true;
+  show($('#newsletterOut'), '');
+}
+
 async function loadCompilation(month) {
+  resetNewsletterPreview();
   let comp = null;
   try { comp = (await backend.listCompilations()).find((c) => c.month === month) || null; }
   catch { /* optional in local mode */ }
@@ -394,7 +410,10 @@ async function refreshCompilations() {
 function wireCompileView() {
   const monthInput = $('#compileForm [name=month]');
   monthInput.value = new Date().toISOString().slice(0, 7);
-  monthInput.addEventListener('change', () => renderStatusBoard(monthInput.value.trim()));
+  monthInput.addEventListener('change', () => {
+    renderStatusBoard(monthInput.value.trim());
+    resetNewsletterPreview();
+  });
 
   $('#compileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -469,6 +488,45 @@ function wireCompileView() {
       show($('#outputsOut'), `Approved ${month}${r.approvedBy ? ' — recorded approver: ' + r.approvedBy : ''}.`);
       await refreshCompilations(); await loadCompilation(month);
     } catch (err) { show($('#outputsOut'), err.message, true); }
+  });
+
+  /* Branded newsletter — every adapter implements buildNewsletter(month):
+     the local server builds compilations/<month>/newsletter.html on disk;
+     team/demo mode renders client-side. Either way the UI only sees {html}. */
+  $('#newsletterBtn').addEventListener('click', async () => {
+    const month = monthInput.value.trim();
+    if (!/^\d{4}-\d{2}$/.test(month)) return show($('#newsletterOut'), 'Pick a month above first (like 2026-07).', true);
+    if (typeof backend.buildNewsletter !== 'function') {
+      return show($('#newsletterOut'), 'This backend does not support newsletter builds — update it to the current backend interface.', true);
+    }
+    const btn = $('#newsletterBtn'); btn.disabled = true;
+    show($('#newsletterOut'), 'Building the branded newsletter…');
+    try {
+      const r = await backend.buildNewsletter(month);
+      const html = String(r && r.html || '');
+      if (!html.trim()) throw new Error('the newsletter build returned no HTML');
+      state.newsletterHtml = html;
+      const frame = $('#newsletterPreview');
+      frame.srcdoc = html;
+      frame.hidden = false;
+      $('#newsletterDownloadBtn').hidden = false;
+      show($('#newsletterOut'), `Built the ${month} newsletter`
+        + (r.path ? ` (${r.path}${r.bytes ? `, ${r.bytes} bytes` : ''})` : '')
+        + '. Preview below; download to send.');
+    } catch (err) { show($('#newsletterOut'), err.message, true); }
+    finally { btn.disabled = false; }
+  });
+
+  $('#newsletterDownloadBtn').addEventListener('click', () => {
+    if (!state.newsletterHtml) return;
+    const url = URL.createObjectURL(new Blob([state.newsletterHtml], { type: 'text/html' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'newsletter.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   });
 }
 

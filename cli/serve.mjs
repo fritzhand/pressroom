@@ -4,7 +4,7 @@
    Usage:  node cli/serve.mjs [--port 8123]
    Serves: /                  → app/index.html (the Log / Compile / Collateral UI)
            /collateral/…      → campaign review boards, brand, engine
-           /logs, /knowledge-base, /compilations, /docs, /prompts → static (read)
+           /logs, /knowledge-base, /compilations, /docs, /newsletter, /prompts → static (read)
    API:    GET  /api/settings   → pressroom.config.json (or built-in defaults)
            GET  /api/logs       → logs with parsed frontmatter
            POST /api/logs       → save a periodic log (refuses silent overwrite)
@@ -50,7 +50,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
-const STATIC_PREFIXES = ['/app/', '/collateral/', '/logs/', '/knowledge-base/', '/compilations/', '/docs/', '/prompts/'];
+const STATIC_PREFIXES = ['/app/', '/collateral/', '/logs/', '/knowledge-base/', '/compilations/', '/docs/', '/newsletter/', '/prompts/'];
 
 // ------------------------------------------------------------- campaigns
 

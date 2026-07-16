@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>pressroom — member logs to newsletter, social, and branded posters</title>
+<meta name="description" content="An open-source content pipeline: short periodic member logs compiled into a newsletter, a social post, and branded HTML posters in four formats. Zero dependencies, two operating modes, one approver." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E6B63'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='bold' fill='%23F5F3ED' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" />
+<style>
+  /* Palette sampled from collateral/brand/tokens.css (the pressroom neutral
+     skin), values hardcoded because this page must be fully self-contained:
+       #FFFFFF --color-background      #F7F5F0 --color-surface
+       #1C1B18 --color-text            rgba(28,27,24,.72) --color-text-muted
+       rgba(28,27,24,.12) --color-border   rgba(28,27,24,.24) --color-border-strong
+       #0E6B63 --color-primary         #E3EFEC --color-primary-light
+       #9A6A0B --color-warning         #B4562B --accent-2
+       #44518F --accent-3              #7D4E76 --accent-4
+       #1B1A17 --dark-bg               #F5F3ED --dark-text
+       rgba(245,243,237,.66) --dark-muted   rgba(245,243,237,.18) --dark-border */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    color: #1C1B18;
+    background: #FFFFFF;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: Charter, 'Iowan Old Style', Georgia, Cambria, 'Times New Roman', serif; line-height: 1.15; }
+  a { color: #0E6B63; }
+  code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  .kicker {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #0E6B63;
+  }
+
+  /* ── header ── */
+  header.site {
+    border-bottom: 1px solid rgba(28,27,24,0.12);
+    background: #FFFFFF;
+  }
+  header.site .wrap { display: flex; align-items: baseline; gap: 22px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap; }
+  .wordmark { font-family: Charter, 'Iowan Old Style', Georgia, serif; font-weight: 700; font-size: 20px; color: #1C1B18; text-decoration: none; }
+  .wordmark span { color: #0E6B63; }
+  header.site nav { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap; }
+  header.site nav a { font-size: 14px; color: rgba(28,27,24,0.72); text-decoration: none; }
+  header.site nav a:hover { color: #0E6B63; }
+
+  /* ── hero ── */
+  .hero { padding: 76px 0 64px; background: #F7F5F0; border-bottom: 1px solid rgba(28,27,24,0.12); }
+  .hero h1 { font-size: clamp(34px, 5.4vw, 56px); font-weight: 700; max-width: 21ch; margin: 14px 0 20px; }
+  .hero h1 em { font-style: normal; color: #0E6B63; }
+  .hero .lede { font-size: 18px; color: rgba(28,27,24,0.72); max-width: 62ch; margin-bottom: 32px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-block; text-decoration: none; font-size: 15px; font-weight: 600;
+    padding: 12px 22px; border-radius: 6px; border: 1px solid rgba(28,27,24,0.24);
+    color: #1C1B18; background: #FFFFFF;
+  }
+  .btn:hover { border-color: #0E6B63; color: #0E6B63; }
+  .btn.primary { background: #0E6B63; border-color: #0E6B63; color: #F5F3ED; }
+  .btn.primary:hover { background: #0B5750; color: #F5F3ED; }
+  .hero .fineprint { margin-top: 18px; font-size: 13px; color: rgba(28,27,24,0.46); max-width: 62ch; }
+
+  section { padding: 64px 0; }
+  section h2 { font-size: clamp(26px, 3.4vw, 34px); margin: 10px 0 14px; }
+  section > .wrap > p.section-lede { color: rgba(28,27,24,0.72); max-width: 68ch; margin-bottom: 36px; }
+
+  /* ── pipeline diagram ── */
+  .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; counter-reset: step; }
+  .step {
+    background: #F7F5F0; border: 1px solid rgba(28,27,24,0.12); border-radius: 12px;
+    padding: 16px 16px 18px; position: relative;
+  }
+  .step::before {
+    counter-increment: step; content: counter(step, decimal-leading-zero);
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 11px; letter-spacing: 0.12em; color: rgba(28,27,24,0.46);
+    display: block; margin-bottom: 8px;
+  }
+  .step b { display: block; font-size: 15px; margin-bottom: 6px; }
+  .step p { font-size: 13px; color: rgba(28,27,24,0.72); line-height: 1.5; }
+  .step[data-a="1"] { border-top: 3px solid #0E6B63; }
+  .step[data-a="2"] { border-top: 3px solid #B4562B; }
+  .step[data-a="3"] { border-top: 3px solid #44518F; }
+  .step[data-a="4"] { border-top: 3px solid #7D4E76; }
+
+  /* ── try-it (dark register) ── */
+  .try { background: #1B1A17; color: #F5F3ED; border-top: 1px solid rgba(28,27,24,0.12); }
+  .try .kicker { color: #5BB8AB; /* --color-primary-tint */ }
+  .try h2 { color: #F5F3ED; }
+  .try p.section-lede { color: rgba(245,243,237,0.66); }
+  .try-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .try-card {
+    display: block; text-decoration: none; border: 1px solid rgba(245,243,237,0.18);
+    border-radius: 12px; padding: 22px 22px 24px; color: #F5F3ED; background: transparent;
+  }
+  .try-card:hover { border-color: #5BB8AB; }
+  .try-card b { font-family: Charter, 'Iowan Old Style', Georgia, serif; font-size: 19px; display: block; margin-bottom: 8px; }
+  .try-card p { font-size: 14px; color: rgba(245,243,237,0.66); }
+  .try-card .go { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5BB8AB; }
+
+  /* ── features ── */
+  .features { background: #FFFFFF; }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .feature {
+    border: 1px solid rgba(28,27,24,0.12); border-radius: 12px; padding: 22px;
+    background: #FFFFFF;
+  }
+  .feature h3 { font-size: 18px; margin-bottom: 8px; }
+  .feature p { font-size: 14.5px; color: rgba(28,27,24,0.72); }
+  .feature code { font-size: 12.5px; background: #F7F5F0; border: 1px solid rgba(28,27,24,0.12); border-radius: 4px; padding: 1px 5px; }
+  .tbd-demo {
+    display: inline-block; background: #9A6A0B; color: #FFFFFF; border-radius: 4px;
+    padding: 0 6px; font-size: 12.5px; font-weight: 600;
+  }
+
+  /* ── quickstart ── */
+  .quickstart { background: #E3EFEC; /* --color-primary-light */ border-top: 1px solid rgba(28,27,24,0.12); border-bottom: 1px solid rgba(28,27,24,0.12); }
+  .quickstart pre {
+    background: #1B1A17; color: #F5F3ED; border-radius: 12px; padding: 20px 22px;
+    font-size: 13.5px; line-height: 1.7; overflow-x: auto; margin-top: 8px;
+  }
+  .quickstart pre .c { color: rgba(245,243,237,0.5); }
+  .quickstart p.after { margin-top: 16px; font-size: 14.5px; color: rgba(28,27,24,0.72); max-width: 70ch; }
+
+  /* ── limitations ── */
+  .limits ul { list-style: none; display: grid; gap: 12px; max-width: 78ch; }
+  .limits li {
+    border: 1px solid rgba(28,27,24,0.12); border-left: 3px solid #9A6A0B;
+    border-radius: 6px; padding: 14px 18px; font-size: 14.5px; color: rgba(28,27,24,0.72);
+    background: #F7F5F0;
+  }
+  .limits li b { color: #1C1B18; }
+
+  /* ── footer ── */
+  footer.site { background: #1B1A17; color: rgba(245,243,237,0.66); padding: 40px 0 48px; font-size: 14px; }
+  footer.site a { color: #5BB8AB; }
+  footer.site .wrap { display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="./">press<span>room</span></a>
+    <nav>
+      <a href="./demo/">Live demo</a>
+      <a href="./demo/board.html">Poster board</a>
+      <a href="./demo/newsletter.html">Sample newsletter</a>
+      <!-- Update this repository URL after the first publish of the repo. -->
+      <a href="https://github.com/fritzhand/pressroom">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="kicker">Open-source org content pipeline</span>
+    <h1>Ten-minute member logs in. A <em>newsletter</em>, a social post, and branded <em>posters</em> out.</h1>
+    <p class="lede">Members file a short periodic log of what happened. pressroom compiles a
+      month's public logs into publication drafts, renders an email-safe branded newsletter,
+      and dresses HTML-first posters in four social formats — all from source, never
+      hand-patched, signed off by one named approver.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="./demo/">Open the live demo</a>
+      <a class="btn" href="./demo/board.html">See the poster board</a>
+      <a class="btn" href="./demo/newsletter.html">Read the sample newsletter</a>
+    </div>
+    <p class="fineprint">The demo runs entirely in your browser on fictional seed data
+      (Orbital Collective, a community lab that does not exist) — no server, no account,
+      and nothing you do in it is saved.</p>
+  </div>
+</div>
+
+<section id="pipeline">
+  <div class="wrap">
+    <span class="kicker">How it works</span>
+    <h2>Six steps, one discipline: regenerate, never hand-patch</h2>
+    <p class="section-lede">Raw logs are filed as-is and never rewritten. Everything
+      downstream is generated from them — so corrections go into the source, and the
+      outputs are rebuilt.</p>
+    <div class="pipeline">
+      <div class="step" data-a="1"><b>Log</b><p>Each member files a short weekly or monthly log: highlights, progress, people, the thing they learned, one line for the public. <code>visibility: internal</code> never leaves the repo.</p></div>
+      <div class="step" data-a="2"><b>Compile</b><p>A month's public logs are assembled into one compile input with provenance headers. Internal logs are excluded — and every exclusion is counted.</p></div>
+      <div class="step" data-a="3"><b>Draft</b><p>An AI pass — your key, your provider, or a local Ollama — drafts the newsletter, social post, and collateral brief. No invented facts; unknowns stay marked.</p></div>
+      <div class="step" data-a="4"><b>Dress</b><p>The brand extractor samples your website — colors, fonts, logo — into one tokens file. The poster engine itself ships zero brand values.</p></div>
+      <div class="step" data-a="1"><b>Author</b><p>Posters compose a fixed component vocabulary in four formats: 4:5, 1:1, 9:16, 16:9. One build inlines everything into a single standalone HTML file.</p></div>
+      <div class="step" data-a="2"><b>Approve</b><p>One named approver reads the notes — exclusions, unverified figures, open questions — and signs off. Nothing publishes before that.</p></div>
+    </div>
+    <!-- Screenshots of the demo app on the fictional Orbital Collective seed data. -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:36px;">
+      <img src="./screenshots/log-form.png" width="2560" height="3204"
+           style="width:100%;height:auto;display:block;border:1px solid rgba(28,27,24,0.12);border-radius:12px;"
+           alt="The log form in the demo app: six section textareas (highlights, progress, people and meetings, learned, coming up, one line for the public), visibility and status selectors, and the bring-your-own-key AI tidy panel below" />
+      <img src="./screenshots/feed.png" width="2560" height="2642"
+           style="width:100%;height:auto;display:block;border:1px solid rgba(28,27,24,0.12);border-radius:12px;"
+           alt="The feed in the demo app: fictional Orbital Collective member logs grouped by ISO week, each card carrying submitted or draft and public or internal badges" />
+    </div>
+  </div>
+</section>
+
+<section class="try" id="demo">
+  <div class="wrap">
+    <span class="kicker">See it, not a screenshot</span>
+    <h2>Three live artifacts, straight from this repo's build</h2>
+    <p class="section-lede">Everything below was generated by the same commands you would
+      run for your own organization, using the fictional Orbital Collective seed content.</p>
+    <div class="try-grid">
+      <a class="try-card" href="./demo/">
+        <img src="./screenshots/admin-compile.png" width="2560" height="1922"
+             style="width:100%;height:auto;display:block;border:1px solid rgba(245,243,237,0.18);border-radius:8px;margin-bottom:14px;"
+             alt="The demo app's compile view: the branded June 2026 newsletter previewed in place, above the past-compilations table showing 7 logs included and 1 internal log excluded" />
+        <b>The app, in demo mode</b>
+        <p>The full log / feed / compile workflow running in-memory in your browser: seeded
+          member logs, an approved June 2026 compilation, and the branded newsletter build —
+          including the internal-log exclusion count.</p>
+        <span class="go">Open the demo</span>
+      </a>
+      <a class="try-card" href="./demo/board.html">
+        <img src="./screenshots/poster-board.png" width="1800" height="2540"
+             style="width:100%;height:auto;display:block;border:1px solid rgba(245,243,237,0.18);border-radius:8px;margin-bottom:14px;"
+             alt="The campaign review board: the first starter poster framed on a dark stage, its unconfirmed date and venue marked with amber TBD chips" />
+        <b>The starter poster board</b>
+        <p>The kitchen-sink campaign wearing the engine's neutral skin: all four poster
+          formats, the dark register, stat tiles, step lists, and the loud TBD marker —
+          one self-contained HTML file.</p>
+        <span class="go">Open the board</span>
+      </a>
+      <a class="try-card" href="./demo/newsletter.html">
+        <img src="./screenshots/newsletter.png" width="1840" height="2000"
+             style="width:100%;height:auto;display:block;border:1px solid rgba(245,243,237,0.18);border-radius:8px;margin-bottom:14px;"
+             alt="Top of the sample July 2026 issue: Orbital Collective masthead, issue kicker, opening summary, and highlights list rendered with inline email-safe styles" />
+        <b>The sample newsletter</b>
+        <p>The fictional July 2026 issue rendered email-safe: brand token values inlined,
+          table-based single column, no external references — the file you would actually
+          paste into a send.</p>
+        <span class="go">Open the issue</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="wrap">
+    <span class="kicker">What is in the box</span>
+    <h2>Small pieces with sharp contracts</h2>
+    <p class="section-lede">Node 20 or newer, zero npm dependencies. The one optional
+      install is playwright, and only for PNG and PDF export.</p>
+    <div class="feature-grid">
+      <div class="feature"><h3>Two operating modes, one app</h3>
+        <p>LOCAL is a node-stdlib server plus git — no accounts, no cloud. TEAM adds Google
+          sign-in, Firestore, and hosting. The same SPA picks its backend at load, with no
+          build step.</p></div>
+      <div class="feature"><h3>Email-safe branded newsletter</h3>
+        <p>The renderer resolves your brand token <em>values</em> out of
+          <code>tokens.css</code> and inlines them, because email clients do not support CSS
+          custom properties. Table layout, 640px single column, inline styles only — it
+          degrades sanely in Outlook and Gmail.</p></div>
+      <div class="feature"><h3>Public/internal redaction</h3>
+        <p>A log filed as internal never enters any output — and every exclusion is counted,
+          so the approver can see that redaction happened without seeing what was redacted.
+          Visibility fails closed: anything but exactly <code>public</code> is excluded.</p></div>
+      <div class="feature"><h3>AI drafting, bring your own key</h3>
+        <p>Anthropic, OpenAI, Gemini, or a local Ollama for the fully offline path. Keys
+          live in your browser or your env vars — never in the database, never in git.
+          The AI sorts and drafts; people decide.</p></div>
+      <div class="feature"><h3>Brand extraction from your website</h3>
+        <p>Point the extractor at your site and it samples colors, fonts, and the logo into
+          one tokens file, with a <code>TODO(spot-check)</code> comment on every judgment
+          call. Posters stay on-brand by construction, not by review.</p></div>
+      <div class="feature"><h3>The <span class="tbd-demo">TBD</span> discipline</h3>
+        <p>Any fact you do not actually have renders loud amber — in posters and in the
+          newsletter alike — so a draft can never quietly pass as final. Grep for it before
+          anything ships.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="quickstart" id="quickstart">
+  <div class="wrap">
+    <span class="kicker">Quickstart</span>
+    <h2>Local in about a minute</h2>
+    <pre><code><span class="c"># Node &gt;= 20. No npm install — there are no dependencies.</span>
+<span class="c"># (update the clone URL after the first publish of this repo)</span>
+git clone https://github.com/fritzhand/pressroom &amp;&amp; cd pressroom
+
+cp pressroom.config.example.json pressroom.config.json
+node cli/serve.mjs        <span class="c"># the UI on http://localhost:8123</span></code></pre>
+    <p class="after">File a log, compile the month, build the branded newsletter from the
+      Compile tab — or render the fictional sample issue with no setup at all:
+      <code>node newsletter/build.mjs --sample</code>. Git is the collaboration layer;
+      team mode with sign-in and a hosted dashboard is documented in the repo.</p>
+  </div>
+</section>
+
+<section class="limits" id="limitations">
+  <div class="wrap">
+    <span class="kicker">Honest limitations</span>
+    <h2>What it does not do</h2>
+    <p class="section-lede">Knowing the edges up front beats discovering them mid-rollout.</p>
+    <ul>
+      <li><b>The brand extractor parses CSS with regexes,</b> not a real CSS engine. Unusual
+        minification and computed values can slip past it — the output is a scaffold with
+        spot-check TODOs, not a finished skin.</li>
+      <li><b>JS-rendered SPAs extract poorly.</b> The extractor fetches HTML and CSS; it does
+        not run a browser. If your site paints entirely from JavaScript, plan on the
+        documented manual skin path.</li>
+      <li><b>Browser AI calls expose your key to that browser profile.</b> Use a spend-capped
+        key, use Ollama (no key at all), or draft from the CLI with env vars. The threat
+        model is stated plainly in the docs.</li>
+      <li><b>Team-mode bootstrap is manual.</b> The first admin document is created by hand in
+        the Firestore console — deliberately, because the security rules let only admins
+        write member docs. One time, five minutes.</li>
+      <li><b>Brand assets belong to the brand.</b> Logos, fonts, and photos extracted from a
+        website are the organization's property; running pressroom for that organization,
+        or with its permission, is the intended use.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div>pressroom — MIT license.
+      <!-- Update this repository URL after the first publish of the repo. -->
+      Source, docs, and team-mode setup: <a href="https://github.com/fritzhand/pressroom">github.com/fritzhand/pressroom</a>.</div>
+    <div>Orbital Collective is a fictional demo organization; every person, number, and event
+      in the demo is invented.</div>
+    <!-- The demo under ./demo/ is GENERATED: regenerate with `node docs/build-site.mjs`
+         after changing the app, the brand tokens, the starter board, or the sample
+         newsletter, then commit the result (GitHub Pages serves /docs directly). -->
+  </div>
+</footer>
+
+</body>
+</html>

@@ -38,7 +38,7 @@ const SAMPLE_ORG = {
   tagline: 'A community lab for people who build things together',
   website: 'https://orbital-collective.example.org',
 };
-const SAMPLE_MONTH = '2026-06';
+const SAMPLE_MONTH = '2026-07';
 const SAMPLE_ISSUE_LABEL = 'Sample issue';
 
 function readTokensCss(root) {

@@ -111,7 +111,7 @@ One folder per month:
 | `social.md` | A short social post draft distilled from the newsletter. |
 | `brief.md` | 3-5 poster concepts, each mapped to a format and a component recipe. |
 | `notes.md` | Exclusions (counted, not reproduced), unverified figures, open questions, and the approval record. |
-| `newsletter.html` | **GENERATED** — the email-safe branded render of `newsletter.md` (section 8). Rebuild via the app's "Build branded newsletter" action, `POST /api/newsletter`, or `node newsletter/build.mjs <month>`; never edit. |
+| `newsletter.html` | **GENERATED, git-ignored** — the email-safe branded render of `newsletter.md` (section 8). Rebuild via the app's "Build branded newsletter" action, `POST /api/newsletter`, or `node newsletter/build.mjs <month>`; never edit, never commit. |
 
 Drafting rules live in [prompts/compile-period.md](../prompts/compile-period.md).
 Status progression (mirrored by the Firestore doc): `assembled` (input
@@ -130,7 +130,9 @@ exists) → `drafted` (outputs written) → `approved` (sign-off recorded).
 | `POST /api/campaigns` | `{name}` | scaffolds `collateral/<name>/` from `collateral/starter/`. |
 
 Static serving: `app/`, `collateral/`, `logs/`, `compilations/`,
-`knowledge-base/`, `docs/`, and `prompts/`, with a path-traversal guard.
+`knowledge-base/`, `docs/`, `newsletter/` (so `/newsletter/render.mjs`
+resolves for client-side rendering), and `prompts/`, with a path-traversal
+guard.
 There is no auth in LOCAL mode — the server binds locally and git is the
 collaboration layer.
 

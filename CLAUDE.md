@@ -29,6 +29,7 @@ node cli/sync.mjs pull --project <id>    # TEAM mode: mirror Firestore logs into
 node cli/sync.mjs push --project <id> 2026-07   # TEAM mode: push a month's drafted outputs up
 node collateral/build.mjs [campaign]     # standalone HTML (zero deps)
 node collateral/export.mjs <campaign> [--scale 2] [--pdf]   # needs the optional playwright install
+node docs/build-site.mjs                 # regenerate docs/demo/ (the GitHub Pages demo) from app + brand + starter + sample; commit the result
 ```
 
 `npm run serve|compile|newsletter|extract|sync|build|export` alias the same
@@ -42,13 +43,16 @@ scripts.
 | `knowledge-base/**` | Edit freely with evidence. Flip `[NEEDS VERIFICATION]` → `[SOURCE OF TRUTH]` only when confirmed; bump `last-updated`; keep each fact in exactly ONE file (figure drift across files is the known failure mode). |
 | `compilations/<month>/compile-input.md` | **GENERATED** — regenerate via the UI, `POST /api/compile`, or `cli/compile.mjs`; never edit. |
 | `compilations/<month>/*.md` (outputs) | Draft per `prompts/compile-period.md`. Corrections go to logs/KB first, then re-draft. |
-| `compilations/<month>/newsletter.html` | **GENERATED** — the email-safe branded render of `newsletter.md`. Rebuild via the app, `POST /api/newsletter`, or `node newsletter/build.mjs <month>`; never edit. |
+| `compilations/<month>/newsletter.html` | **GENERATED — git-ignored.** The email-safe branded render of `newsletter.md`. Rebuild via the app, `POST /api/newsletter`, or `node newsletter/build.mjs <month>`; never edit, never commit. |
 | `newsletter/render.mjs`, `newsletter/build.mjs` | The newsletter engine. `render.mjs` is runtime-agnostic string building (no DOM, no `node:fs`, no `Date`) — it must keep running unchanged in node AND in the browser adapters. Contract: `docs/data-model.md` section 8. |
 | `newsletter/sample.md` | The fictional Orbital Collective sample issue (`--sample`). Keep it fictional — no real claims, no real URLs. |
 | `collateral/<campaign>/index.html` | The posters. Edit freely from the component vocabulary. |
 | `collateral/brand/tokens.css` | The org skin. Resolve `TODO(spot-check)` with evidence (see `prompts/refine-skin.md`). |
 | `collateral/shared/*` | The engine. Brand-neutral — zero colour/font/radius literals; extend only for a genuinely missing component. |
 | `collateral/*/*-standalone.html`, `png/`, `*.pdf` | **GENERATED — never edit** (git-ignored). |
+| `docs/index.html` | The GitHub Pages landing page. Self-contained (inline CSS, system fonts, no external assets); edit freely, but link only to files under `docs/` and to the GitHub repo — no fabricated URLs or claims. |
+| `docs/build-site.mjs` | The Pages site builder: regenerates `docs/demo/` from `app/`, `newsletter/render.mjs`, the brand, the starter board, and the sample newsletter. |
+| `docs/demo/**` | **GENERATED — but committed** (GitHub Pages serves `/docs` verbatim, no build step). Never edit by hand: edit the sources, re-run `node docs/build-site.mjs`, commit the result. |
 | `pressroom.config.json`, `app/firebase-config.js`, `.firebaserc` | Local, git-ignored, per-org. Never commit; change the committed `*.example` files only when the schema itself changes. |
 | `cli/*.mjs`, `app/**`, `collateral/{build,export,extract}.mjs` | Tooling. Don't modify while doing content work. |
 

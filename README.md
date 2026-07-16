@@ -18,23 +18,21 @@ Members file a short periodic log of what happened → the pipeline compiles a p
 ![Output: posters in 4 formats](https://img.shields.io/badge/output-posters%20in%204%20formats-B4562B?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/license-MIT-44518F?style=flat-square)
 
-<br>
-
-<!-- screenshot: the starter campaign board wearing the engine's neutral skin — docs/screenshots/board.png -->
-
-*The starter campaign board, wearing the engine's neutral skin. Every campaign starts here; your organization's `tokens.css` re-dresses the whole thing.*
-
 </div>
 
 ## What it looks like
 
 The demo content ships as **Orbital Collective**, a fictional community lab, so every screen is populated without borrowing anyone's brand.
 
-<!-- screenshots go here as a 2x2 table, like site2deck's README:
-     docs/screenshots/log-form.png      — the log form with the six default sections
-     docs/screenshots/compile.png       — the compile tab with included/excluded counts
-     docs/screenshots/formats.png       — one poster in all four formats
-     docs/screenshots/dark-register.png — the dark register and stat tiles -->
+| ![The log form: the six default sections as textareas, visibility and status selectors, and the bring-your-own-key AI tidy panel below](docs/screenshots/log-form.png) | ![The feed: seeded Orbital Collective member logs grouped by ISO week, with submitted/draft and public/internal badges on each card](docs/screenshots/feed.png) |
+| :-- | :-- |
+| **File a log** — the six default sections, visibility and status, and the AI tidy panel (paste anything, your own key drafts the sections). | **The feed** — every log you may see, newest period first. Internal logs are marked, admin-and-author-only, and never leave here. |
+| ![The compile view: the branded newsletter preview rendered from the approved June 2026 compilation, above the past-compilations table showing 7 logs included and 1 internal log excluded](docs/screenshots/admin-compile.png) | ![The campaign review board: a dark stage with the first starter poster framed at full size, TBD chips marking unconfirmed date and venue](docs/screenshots/poster-board.png) |
+| **Compile and approve** — the email-safe branded newsletter built in place, and the compilation ledger with its included/excluded counts. | **The review board** — posters framed on a dark stage; click one for a pixel-true 100 percent view. Unknown facts stay loud TBD chips. |
+| ![Top of the sample July 2026 newsletter: masthead, issue kicker, opening summary, and highlights list, all rendered with inline email-safe styles](docs/screenshots/newsletter.png) | ![A 1:1 starter poster at full size: stat tiles for the quarter, one TBD tile awaiting confirmation, and a featured card, on the neutral skin](docs/screenshots/poster-detail.png) |
+| **The sample issue** — table-based, 640px, inline styles only; the token values are baked in because email clients ignore CSS variables. | **One poster at 100 percent** — the 1:1 quarter-notes format: stat tiles, a featured card, and the deliberately un-brandlike TBD marker. |
+
+Every capture above was taken from the demo at `docs/demo/`, running on the fictional seed data. Screenshots do not regenerate automatically: after changing the seed data, the starter board, or the sample newsletter, re-run `node docs/build-site.mjs` and recapture the affected screenshots by hand from the regenerated demo pages.
 
 ## How it works
 
@@ -137,13 +135,16 @@ pressroom/
 │   ├── extract.mjs                # sample your website -> collateral/brand/tokens.css
 │   ├── build.mjs                  # inline everything -> one standalone HTML per campaign
 │   └── export.mjs                 # PNG/PDF export (the one optional dependency: playwright)
-├── docs/                          # method, components, data model, setup guides
+├── docs/                          # method, components, data model, setup guides — also the GitHub Pages site
+│   ├── index.html                 #   the landing page (self-contained, hand-authored)
+│   ├── build-site.mjs             #   regenerates docs/demo/ from app + brand + starter + sample
+│   └── demo/                      #   GENERATED, committed anyway: the in-browser demo, board.html, newsletter.html
 ├── prompts/                       # the AI judgment passes: compile, ingest, refine-skin
 ├── pressroom.config.example.json  # org name, cadence, sections — copy to pressroom.config.json
 └── CLAUDE.md                      # contracts for AI coding agents working in this repo
 ```
 
-Generated `*-standalone.html`, `png/`, and `*.pdf` files are git-ignored — they are build artifacts. Edit the source, rerun the build.
+Generated `*-standalone.html`, `png/`, `*.pdf`, and `compilations/*/newsletter.html` files are git-ignored — they are build artifacts. Edit the source, rerun the build. The one exception is `docs/demo/`: it is generated **and committed**, because GitHub Pages serves the `/docs` folder with no build step. To publish the site, enable Pages on the repo (Settings, Pages, deploy from branch, `/docs` folder); after changing the app, the brand tokens, the starter board, or the sample newsletter, regenerate with `node docs/build-site.mjs` and commit the result — never edit `docs/demo/` by hand.
 
 ## Key features
 

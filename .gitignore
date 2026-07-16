@@ -5,6 +5,7 @@ node_modules/
 *-standalone.html
 png/
 *.pdf
+compilations/*/newsletter.html
 
 # Real deployment and org config — the committed *.example files stand in
 app/firebase-config.js

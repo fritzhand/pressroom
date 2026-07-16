@@ -6,9 +6,7 @@
 
 Members file a short periodic log of what happened → the pipeline compiles a period's public logs into publication drafts (newsletter, social post, brief) → a collateral maker turns the highlights into HTML-first posters in four social formats → one approver signs off, and it ships. Runs two ways: **local** (a zero-dependency node server plus git, working in 60 seconds) or **team** (Firebase auth, Firestore, and a hosted dashboard). AI drafting is bring-your-own-key: Anthropic, OpenAI, Gemini, or a local Ollama.
 
-[**Component catalog**](docs/components.md) · [**The method**](docs/method.md) · [**Data model**](docs/data-model.md) · [**Team mode setup**](docs/firebase-setup.md) · [**AI providers**](docs/ai-providers.md)
-
-<!-- After the first publish of this repo, add Website / Live demo links here. -->
+[**Website**](https://fritzhand.github.io/pressroom/) · [**Live demo**](https://fritzhand.github.io/pressroom/demo/) · [**Component catalog**](docs/components.md) · [**The method**](docs/method.md) · [**Data model**](docs/data-model.md) · [**Team mode setup**](docs/firebase-setup.md) · [**AI providers**](docs/ai-providers.md)
 
 [![Use this template](https://img.shields.io/badge/Use%20this%20template-238636?style=for-the-badge&logo=github&logoColor=white)](https://github.com/fritzhand/pressroom/generate)
 <!-- Update the template link above after the first publish of this repo. -->
